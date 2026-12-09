@@ -282,8 +282,9 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
         <div className="flex gap-3 rounded-2xl border border-amber-400/30 bg-amber-400/[0.07] p-4 text-sm">
           <AlertTriangle className="size-5 shrink-0 text-amber-300" aria-hidden />
           <p>
-            <b>{data.armazenamento.descricao}</b> Em produção na Vercel, configure um Redis para armazenamento privado e com
-            expiração automática (veja o README).
+            Armazenamento <b>temporário</b> em uso: a demonstração funciona, mas na Vercel os envios podem não aparecer todos
+            aqui (instâncias diferentes). Para um painel confiável, configure um Redis (veja o README). Nada é gravado em disco
+            e tudo expira sozinho.
           </p>
         </div>
       )}
@@ -374,7 +375,11 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
 function ActivityBar({ activity, onEnd }: { activity: NonNullable<PanelData["atividade"]>; onEnd: () => void }) {
   const [copied, setCopied] = useState(false);
   const [confirming, setConfirming] = useState(false);
-  const link = typeof window !== "undefined" ? `${window.location.origin}/demonstracao?codigo=${activity.codigo}` : "";
+  const temCodigo = Boolean(activity.codigo);
+  const link =
+    typeof window !== "undefined"
+      ? `${window.location.origin}/demonstracao${temCodigo ? `?codigo=${activity.codigo}` : ""}`
+      : "";
 
   const copy = async () => {
     try {
@@ -389,8 +394,18 @@ function ActivityBar({ activity, onEnd }: { activity: NonNullable<PanelData["ati
   return (
     <section className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-primary/30 bg-primary/[0.06] p-5">
       <div className="space-y-1">
-        <p className="text-xs text-muted">Código da atividade</p>
-        <p className="font-mono text-3xl font-semibold tracking-[0.25em] text-accent">{activity.codigo}</p>
+        {temCodigo ? (
+          <>
+            <p className="text-xs text-muted">Código da atividade</p>
+            <p className="font-mono text-3xl font-semibold tracking-[0.25em] text-accent">{activity.codigo}</p>
+          </>
+        ) : (
+          <>
+            <p className="text-xs text-muted">Atividade</p>
+            <p className="text-2xl font-semibold text-accent">Aberta — sem código</p>
+            <p className="text-xs text-muted">Os participantes entram direto pelo link ou pela tela inicial.</p>
+          </>
+        )}
         <p className="flex items-center gap-1.5 text-xs text-muted">
           <Clock className="size-3.5" aria-hidden /> Expira às {timeFmt.format(new Date(activity.expiraEm))} — os dados são
           apagados automaticamente.

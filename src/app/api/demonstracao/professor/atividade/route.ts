@@ -8,7 +8,6 @@ export async function POST(request: Request) {
   if (!isSameOrigin(request)) return errors.forbiddenOrigin();
   if (!isProfessor(request)) return errors.unauthorized();
   const store = getStore();
-  if (!store) return errors.noStorage();
 
   let body: { minutos?: unknown; titulo?: unknown } = {};
   try {
@@ -35,7 +34,6 @@ export async function DELETE(request: Request) {
   if (!isSameOrigin(request)) return errors.forbiddenOrigin();
   if (!isProfessor(request)) return errors.unauthorized();
   const store = getStore();
-  if (!store) return errors.noStorage();
   await store.deleteAll();
   return json({ apagado: true });
 }

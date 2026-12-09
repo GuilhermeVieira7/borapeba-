@@ -1,4 +1,5 @@
 import { isProfessor } from "@/lib/demonstracao/auth";
+import { effectiveActivity } from "@/lib/demonstracao/server";
 import { getStore } from "@/lib/demonstracao/storage";
 
 /**
@@ -10,8 +11,8 @@ export async function GET(request: Request, ctx: { params: Promise<{ id: string 
   if (!isProfessor(request)) return new Response("Não autorizado", { status: 401, headers: noStore });
   const store = getStore();
   const { id } = await ctx.params;
-  const activity = store ? await store.getActivity() : null;
-  const photo = activity && store ? await store.getPhoto(activity.id, id) : null;
+  const activity = await effectiveActivity(store);
+  const photo = await store.getPhoto(activity.id, id);
   if (!photo) return new Response("Não encontrada", { status: 404, headers: noStore });
   return new Response(Buffer.from(photo, "base64"), {
     headers: {
