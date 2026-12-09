@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" role="img" aria-label="Retrato ilustrado de demonstração">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2e1065"/>
+      <stop offset="0.55" stop-color="#4c1d95"/>
+      <stop offset="1" stop-color="#18181b"/>
+    </linearGradient>
+    <radialGradient id="light" cx="0.35" cy="0.25" r="0.8">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="skin" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c08a6b"/>
+      <stop offset="1" stop-color="#9a6a50"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="640" fill="url(#bg)"/>
+  <rect width="640" height="640" fill="url(#light)"/>
+  <path d="M120 640c10-120 90-190 200-190s190 70 200 190z" fill="#a78bfa"/>
+  <path d="M265 420h110v60c0 30-25 50-55 50s-55-20-55-50z" fill="url(#skin)"/>
+  <ellipse cx="320" cy="300" rx="112" ry="135" fill="url(#skin)"/>
+  <path d="M205 290c-6-110 58-170 128-168 78 2 122 60 112 170-14-48-48-80-112-86-58-5-108 30-128 84z" fill="#1c1917"/>
+  <ellipse cx="278" cy="315" rx="11" ry="8" fill="#1c1917"/>
+  <ellipse cx="362" cy="315" rx="11" ry="8" fill="#1c1917"/>
+  <path d="M290 375c18 14 42 14 60 0" stroke="#5b3a2c" stroke-width="7" fill="none" stroke-linecap="round"/>
+  <text x="320" y="610" text-anchor="middle" font-family="sans-serif" font-size="22" font-weight="600" fill="#ffffff" fill-opacity="0.7" letter-spacing="4">IMAGEM DEMONSTRATIVA</text>
+</svg>
