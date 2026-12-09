@@ -4,7 +4,6 @@
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  ArrowRight,
   Camera,
   CameraOff,
   Check,
@@ -13,7 +12,6 @@ import {
   FlaskConical,
   GraduationCap,
   Loader2,
-  Lock,
   MapPin,
   MapPinOff,
   RefreshCcw,
@@ -98,9 +96,10 @@ export function ParticipantFlow() {
   const startedRef = useRef(false);
 
   useEffect(() => {
-    autoRef.current = true;
-    const fromUrl = new URLSearchParams(window.location.search).get("codigo");
-    // Com código no link, valida o código; sem código, usa a atividade em andamento.
+    const params = new URLSearchParams(window.location.search);
+    const fromUrl = params.get("codigo");
+    // `?go=1` (vindo do "Participar" na tela inicial) pula a pergunta e vai direto ao pedido.
+    autoRef.current = params.get("go") === "1";
     void (fromUrl ? verifyCode(fromUrl) : loadActiveActivity());
   }, []);
 
@@ -189,6 +188,7 @@ export function ParticipantFlow() {
   // Fluxo real: vai direto para a câmera e já aciona o pedido do navegador.
   const startRealFlow = () => {
     startedRef.current = true;
+    autoRef.current = true; // depois do "Participar", a localização também é pedida na sequência.
     setSimulated(false);
     discardLocalData();
     setStep("camera");
@@ -334,51 +334,46 @@ export function ParticipantFlow() {
           transition={{ duration: 0.2 }}
           className="space-y-5"
         >
-          {step === "entrada" && (
-            <>
-              <section className="space-y-3 rounded-3xl border border-border bg-surface p-5">
-                <h2 className="font-semibold">Como funciona</h2>
-                <ul className="space-y-2.5 text-sm leading-relaxed text-foreground/90">
-                  <Item icon={Camera}>Ao começar, o navegador pede a câmera e tira <b>uma foto</b> após uma contagem de 3 segundos.</Item>
-                  <Item icon={MapPin}>Em seguida, pede a sua localização, lida <b>uma única vez</b>.</Item>
-                  <Item icon={ShieldCheck}>
-                    Você revisa tudo antes. <b>Nada é enviado</b> até você tocar em &quot;Enviar ao professor&quot;.
-                  </Item>
-                  <Item icon={Lock}>
-                    Só o professor responsável vê os dados, em um painel protegido por senha. As fotos não ficam públicas.
-                  </Item>
-                  <Item icon={Trash2}>Tudo é apagado automaticamente ao fim da atividade, e você pode apagar o seu envio antes.</Item>
-                </ul>
-              </section>
-
-              {checking ? (
-                <div className="flex items-center gap-2 rounded-2xl border border-border bg-surface p-4 text-sm text-muted">
-                  <Loader2 className="size-5 animate-spin" aria-hidden /> Procurando a atividade em andamento…
-                </div>
-              ) : activity ? (
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          {step === "entrada" &&
+            (checking ? (
+              <div className="flex items-center gap-2 rounded-2xl border border-border bg-surface p-4 text-sm text-muted">
+                <Loader2 className="size-5 animate-spin" aria-hidden /> Carregando…
+              </div>
+            ) : activity ? (
+              <section className="space-y-5 rounded-3xl border border-border bg-surface p-6 text-center">
+                <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-primary/15 text-accent">
+                  <ShieldCheck className="size-6" aria-hidden />
+                </span>
+                <h2 className="text-xl font-semibold">Quer participar da demonstração?</h2>
+                <p className="mx-auto max-w-md text-sm leading-relaxed text-muted">
+                  Se participar, o navegador vai pedir a sua <b>câmera</b> e a sua <b>localização</b>. Você revisa tudo antes, e
+                  nada é enviado ao professor sem a sua confirmação.
+                </p>
+                <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
                   <Button size="lg" onClick={startRealFlow}>
-                    <Camera /> Permitir câmera e localização <ArrowRight />
+                    <Camera /> Participar
                   </Button>
-                  <Button size="lg" variant="outline" onClick={startSimulated}>
-                    <FlaskConical /> Usar dados fictícios
-                  </Button>
-                </div>
-              ) : (
-                <div className="space-y-3 rounded-2xl border border-amber-400/30 bg-amber-400/[0.07] p-4 text-sm">
-                  <p>Nenhuma atividade em andamento. Peça para o professor iniciar a atividade e tente de novo.</p>
-                  {codeError && <p className="text-xs text-subtle">{codeError}</p>}
-                  <Button variant="secondary" size="sm" onClick={() => void loadActiveActivity()}>
-                    <RefreshCcw /> Tentar novamente
+                  <Button size="lg" variant="ghost" asChild>
+                    <Link href="/">Não participar</Link>
                   </Button>
                 </div>
-              )}
-
-              <Button size="lg" variant="ghost" asChild>
-                <Link href="/treinamento">Prefiro a atividade sem envio</Link>
-              </Button>
-            </>
-          )}
+                <button
+                  type="button"
+                  onClick={startSimulated}
+                  className="mx-auto flex items-center gap-1.5 text-xs text-subtle underline-offset-2 hover:underline"
+                >
+                  <FlaskConical className="size-3.5" aria-hidden /> Ver com dados fictícios
+                </button>
+              </section>
+            ) : (
+              <div className="space-y-3 rounded-2xl border border-amber-400/30 bg-amber-400/[0.07] p-4 text-sm">
+                <p>Nenhuma atividade em andamento. Peça para o professor iniciar a atividade e tente de novo.</p>
+                {codeError && <p className="text-xs text-subtle">{codeError}</p>}
+                <Button variant="secondary" size="sm" onClick={() => void loadActiveActivity()}>
+                  <RefreshCcw /> Tentar novamente
+                </Button>
+              </div>
+            ))}
 
           {step === "camera" && (
             <section className="space-y-4">
@@ -639,14 +634,6 @@ function StepIndicator({ step }: { step: Step }) {
   );
 }
 
-function Item({ icon: Icon, children }: { icon: typeof Camera; children: React.ReactNode }) {
-  return (
-    <li className="flex gap-3">
-      <Icon className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
-      <span>{children}</span>
-    </li>
-  );
-}
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
