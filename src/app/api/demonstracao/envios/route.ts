@@ -1,5 +1,5 @@
 import { clientBucket, errors, isSameOrigin, json } from "@/lib/demonstracao/auth";
-import { normalizeCode, validateSubmission } from "@/lib/demonstracao/server";
+import { effectiveActivity, normalizeCode, validateSubmission } from "@/lib/demonstracao/server";
 import { getStore } from "@/lib/demonstracao/storage";
 import { MAX_SUBMISSIONS_PER_ACTIVITY } from "@/lib/demonstracao/types";
 
@@ -13,7 +13,6 @@ const MAX_BODY = 600_000;
 export async function POST(request: Request) {
   if (!isSameOrigin(request)) return errors.forbiddenOrigin();
   const store = getStore();
-  if (!store) return errors.noStorage();
 
   if ((await store.hit(clientBucket(request, "envio"), 600)) > 15) {
     return json({ erro: "Muitos envios deste aparelho. Aguarde alguns minutos." }, { status: 429 });
@@ -28,12 +27,12 @@ export async function POST(request: Request) {
     return json({ erro: "Envio inválido." }, { status: 400 });
   }
 
-  const activity = await store.getActivity();
+  const activity = await effectiveActivity(store);
   const codigo = normalizeCode((body as { codigo?: unknown })?.codigo);
-  // O código é opcional: o envio vai para a atividade em andamento. Quando um código é
-  // informado, ele precisa conferir.
-  if (!activity || (codigo && activity.codigo !== codigo)) {
-    return json({ erro: "Nenhuma atividade em andamento. Nada foi guardado." }, { status: 404 });
+  // O código é opcional: o envio vai para a atividade em andamento. Quando o professor
+  // iniciou uma atividade COM código, o código informado precisa conferir.
+  if (codigo && activity.codigo && activity.codigo !== codigo) {
+    return json({ erro: "Código não confere. Nada foi guardado." }, { status: 404 });
   }
   if ((await store.countSubmissions(activity.id)) >= MAX_SUBMISSIONS_PER_ACTIVITY) {
     return json({ erro: "A atividade atingiu o limite de participantes." }, { status: 409 });

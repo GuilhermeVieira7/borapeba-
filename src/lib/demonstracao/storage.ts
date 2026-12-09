@@ -221,18 +221,25 @@ function memoryStore(): DemoStore {
 /* ------------------------------------------------------------------ */
 
 /**
- * Escolhe o armazenamento. Em produção sem Redis configurado, a demonstração fica
- * desativada (devolve `null`): memória de função serverless não é confiável nem apagável.
+ * Escolhe o armazenamento.
+ *
+ * - Com Redis configurado, usa Redis (privado, confiável e com expiração automática).
+ * - Sem Redis, cai na memória do processo, para a demonstração **funcionar sem nenhum
+ *   setup**. É efêmera e some ao reiniciar; em funções serverless (Vercel) pode não ser
+ *   compartilhada entre instâncias, então o painel do professor fica melhor-esforço. Como
+ *   os dados nunca vão para disco e expiram sozinhos, isso não enfraquece a privacidade.
+ *
+ * Sempre devolve um armazenamento — nunca `null` —, de modo que a tela "Quer participar?"
+ * aparece mesmo sem configuração.
  */
-export function getStore(): DemoStore | null {
+export function getStore(): DemoStore {
   const url = process.env.KV_REST_API_URL ?? process.env.UPSTASH_REDIS_REST_URL;
   const token = process.env.KV_REST_API_TOKEN ?? process.env.UPSTASH_REDIS_REST_TOKEN;
   if (url && token) return redisStore(url, token);
-  if (process.env.NODE_ENV !== "production" || process.env.DEMO_ALLOW_MEMORY_STORE === "1") return memoryStore();
-  return null;
+  return memoryStore();
 }
 
 export const UNAVAILABLE_STORAGE: StorageInfo = {
   tipo: "indisponivel",
-  descricao: "Armazenamento não configurado. Defina KV_REST_API_URL e KV_REST_API_TOKEN (veja o README).",
+  descricao: "Armazenamento não configurado.",
 };

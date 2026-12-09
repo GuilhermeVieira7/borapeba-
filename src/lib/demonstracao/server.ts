@@ -14,6 +14,31 @@ import {
 
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
+/** Id estável da atividade padrão (sempre ativa quando o professor não inicia uma). */
+export const DEFAULT_ACTIVITY_ID = "demo-aberta";
+const DEFAULT_ACTIVITY_HOURS = 6;
+
+/**
+ * Atividade padrão, sempre disponível, para a demonstração funcionar sem o professor
+ * precisar iniciar nada e sem configuração. Tem código vazio (entrada sem código) e uma
+ * janela de expiração rolante; cada envio ainda expira pelo seu próprio TTL.
+ */
+export function defaultActivity(): Activity {
+  const now = Date.now();
+  return {
+    id: DEFAULT_ACTIVITY_ID,
+    codigo: "",
+    titulo: "Demonstração de segurança da informação",
+    iniciadaEm: new Date(now).toISOString(),
+    expiraEm: new Date(now + DEFAULT_ACTIVITY_HOURS * 3_600_000).toISOString(),
+  };
+}
+
+/** Atividade iniciada pelo professor, se houver; caso contrário, a padrão sempre ativa. */
+export async function effectiveActivity(store: { getActivity(): Promise<Activity | null> }): Promise<Activity> {
+  return (await store.getActivity()) ?? defaultActivity();
+}
+
 export function newActivity(minutes: number, titulo: string): Activity {
   const bytes = randomBytes(6);
   const codigo = [...bytes].map((b) => CODE_ALPHABET[b % CODE_ALPHABET.length]).join("");
