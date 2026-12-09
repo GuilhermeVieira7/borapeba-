@@ -3,8 +3,12 @@
 **Sua cidade. Suas experiências.**
 
 Plataforma de descoberta de eventos, gastronomia, cultura e vida noturna em Parauapebas (PA). O produto é usado também
-em uma **atividade controlada de conscientização em segurança da informação**, com participantes informados e
-autorizados. Veja [docs/fluxo-educacional.md](docs/fluxo-educacional.md).
+em atividades **controladas de segurança da informação**, com participantes informados e autorizados:
+
+- [docs/fluxo-educacional.md](docs/fluxo-educacional.md) — conscientização, em que **nada sai do aparelho**.
+- [docs/demonstracao-supervisionada.md](docs/demonstracao-supervisionada.md) — demonstração supervisionada, em que o
+  participante **autoriza explicitamente** a captura e a transmissão dos dados ao professor, que os vê em um **painel
+  autenticado** e os apaga ao final.
 
 > Ambiente demonstrativo: eventos, locais, organizadores e preços são fictícios. Nenhum ingresso é vendido.
 
@@ -104,6 +108,12 @@ Câmera e localização só funcionam em `https://` ou em `http://localhost`. Pa
 1. Importe o repositório na Vercel. O framework é detectado automaticamente.
 2. Defina `NEXT_PUBLIC_SITE_URL` com a URL final (por exemplo `https://borapeba.vercel.app`).
 3. Publique. HTTPS e HTTP/2 já vêm configurados.
+
+Para usar a **demonstração supervisionada** (`/demonstracao` e o painel `/demonstracao/painel`), configure também o
+armazenamento privado (Upstash for Redis, pelo Marketplace da Vercel) e as credenciais do professor. Sem isso, o módulo
+fica desativado em produção. O passo a passo das variáveis (`KV_REST_API_URL`, `KV_REST_API_TOKEN`, `PROFESSOR_SENHA`,
+`PROFESSOR_SESSAO_SEGREDO`, `PROFESSOR_USUARIO`) está em
+[docs/demonstracao-supervisionada.md](docs/demonstracao-supervisionada.md).
 
 **Servidor próprio (Node)**
 

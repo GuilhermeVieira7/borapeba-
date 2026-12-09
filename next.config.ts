@@ -23,6 +23,19 @@ const contentSecurityPolicy = [
   "object-src 'none'",
 ].join("; ");
 
+/**
+ * CSP do painel do professor (`/demonstracao/painel`).
+ * O mapa interativo (Leaflet) carrega blocos do OpenStreetMap, então `img-src` e
+ * `connect-src` liberam esse host — e somente nessa rota. O restante do app mantém
+ * `connect-src 'self'`, de modo que o módulo de conscientização continua sem envio externo.
+ */
+const panelContentSecurityPolicy = contentSecurityPolicy
+  .replace("img-src 'self' data: blob:", "img-src 'self' data: blob: https://*.tile.openstreetmap.org https://tile.openstreetmap.org")
+  .replace(
+    `connect-src 'self'${isDev ? " ws: wss:" : ""}`,
+    `connect-src 'self' https://*.tile.openstreetmap.org https://tile.openstreetmap.org${isDev ? " ws: wss:" : ""}`,
+  );
+
 const securityHeaders = [
   { key: "Content-Security-Policy", value: contentSecurityPolicy },
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
@@ -55,6 +68,12 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      {
+        source: "/demonstracao/painel",
+        headers: securityHeaders.map((h) =>
+          h.key === "Content-Security-Policy" ? { key: h.key, value: panelContentSecurityPolicy } : h,
+        ),
+      },
       { source: "/:path*", headers: securityHeaders },
       {
         source: "/sw.js",
