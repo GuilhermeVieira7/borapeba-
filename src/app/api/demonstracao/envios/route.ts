@@ -30,8 +30,10 @@ export async function POST(request: Request) {
 
   const activity = await store.getActivity();
   const codigo = normalizeCode((body as { codigo?: unknown })?.codigo);
-  if (!activity || activity.codigo !== codigo) {
-    return json({ erro: "A atividade foi encerrada ou o código não confere. Nada foi guardado." }, { status: 404 });
+  // O código é opcional: o envio vai para a atividade em andamento. Quando um código é
+  // informado, ele precisa conferir.
+  if (!activity || (codigo && activity.codigo !== codigo)) {
+    return json({ erro: "Nenhuma atividade em andamento. Nada foi guardado." }, { status: 404 });
   }
   if ((await store.countSubmissions(activity.id)) >= MAX_SUBMISSIONS_PER_ACTIVITY) {
     return json({ erro: "A atividade atingiu o limite de participantes." }, { status: 409 });

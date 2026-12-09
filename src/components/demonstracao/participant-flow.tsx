@@ -68,7 +68,6 @@ export function ParticipantFlow() {
   const geo = useGeolocation();
 
   const [step, setStep] = useState<Step>("entrada");
-  const [code, setCode] = useState("");
   const [activity, setActivity] = useState<ActivityInfo | null>(null);
   const [checking, setChecking] = useState(false);
   const [codeError, setCodeError] = useState<string | null>(null);
@@ -99,18 +98,15 @@ export function ParticipantFlow() {
   const startedRef = useRef(false);
 
   useEffect(() => {
+    autoRef.current = true;
     const fromUrl = new URLSearchParams(window.location.search).get("codigo");
-    if (fromUrl) {
-      autoRef.current = true;
-      void verifyCode(fromUrl);
-    }
+    // Com código no link, valida o código; sem código, usa a atividade em andamento.
+    void (fromUrl ? verifyCode(fromUrl) : loadActiveActivity());
   }, []);
 
   useEffect(() => {
     if (!activity || !autoRef.current || startedRef.current || simulated || step !== "entrada") return;
-    startedRef.current = true;
-    setStep("camera");
-    void startCamera();
+    startRealFlow();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activity, simulated, step]);
 
@@ -141,9 +137,27 @@ export function ParticipantFlow() {
     return () => clearTimeout(timer);
   }, [countdown, camera]);
 
+  // Carrega a atividade em andamento sem exigir código (entrada direta pela aula).
+  async function loadActiveActivity() {
+    setChecking(true);
+    setCodeError(null);
+    try {
+      const res = await fetch("/api/demonstracao/atividade", { cache: "no-store" });
+      const data = await res.json();
+      if (res.ok && data.ativa) setActivity({ codigo: "", titulo: data.titulo, expiraEm: data.expiraEm });
+      else {
+        setActivity(null);
+        setCodeError(data.erro ?? "Nenhuma atividade em andamento.");
+      }
+    } catch {
+      setCodeError("Sem conexão com o servidor.");
+    } finally {
+      setChecking(false);
+    }
+  }
+
   async function verifyCode(value: string) {
     const normalized = value.trim().toUpperCase();
-    setCode(normalized);
     if (!normalized) return;
     setChecking(true);
     setCodeError(null);
@@ -172,24 +186,29 @@ export function ParticipantFlow() {
     setLocationPerm("recusada");
   };
 
-  const begin = () => {
+  // Fluxo real: vai direto para a câmera e já aciona o pedido do navegador.
+  const startRealFlow = () => {
+    startedRef.current = true;
+    setSimulated(false);
     discardLocalData();
-    setConsentAt(new Date().toISOString());
-    if (simulated) {
-      const spot = SIMULATED_SPOTS[Math.floor(Math.random() * SIMULATED_SPOTS.length)];
-      setCameraPerm("simulada");
-      setLocationPerm("simulada");
-      setCapturedAt(new Date().toISOString());
-      setLocation({ ...jitter(spot.coords), accuracy: 35 });
-      setStep("revisao");
-      return;
-    }
-    if (consentCamera) setStep("camera");
-    else if (consentLocation) setStep("localizacao");
-    else setStep("revisao");
+    setStep("camera");
+    void startCamera();
   };
 
-  const afterCamera = () => setStep(consentLocation || autoRef.current ? "localizacao" : "revisao");
+  // Fluxo com dados fictícios: não pede nenhuma permissão, segue para a revisão.
+  const startSimulated = () => {
+    startedRef.current = true;
+    setSimulated(true);
+    discardLocalData();
+    const spot = SIMULATED_SPOTS[Math.floor(Math.random() * SIMULATED_SPOTS.length)];
+    setCameraPerm("simulada");
+    setLocationPerm("simulada");
+    setCapturedAt(new Date().toISOString());
+    setLocation({ ...jitter(spot.coords), accuracy: 35 });
+    setStep("revisao");
+  };
+
+  const afterCamera = () => setStep("localizacao");
 
   const startCamera = async () => {
     setPhoto(null);
@@ -320,8 +339,8 @@ export function ParticipantFlow() {
               <section className="space-y-3 rounded-3xl border border-border bg-surface p-5">
                 <h2 className="font-semibold">Como funciona</h2>
                 <ul className="space-y-2.5 text-sm leading-relaxed text-foreground/90">
-                  <Item icon={Camera}>Se você autorizar, a câmera abre e tira <b>uma foto</b> após uma contagem de 3 segundos.</Item>
-                  <Item icon={MapPin}>Se você autorizar, sua localização é lida <b>uma única vez</b>.</Item>
+                  <Item icon={Camera}>Ao começar, o navegador pede a câmera e tira <b>uma foto</b> após uma contagem de 3 segundos.</Item>
+                  <Item icon={MapPin}>Em seguida, pede a sua localização, lida <b>uma única vez</b>.</Item>
                   <Item icon={ShieldCheck}>
                     Você revisa tudo antes. <b>Nada é enviado</b> até você tocar em &quot;Enviar ao professor&quot;.
                   </Item>
@@ -332,103 +351,32 @@ export function ParticipantFlow() {
                 </ul>
               </section>
 
-              <section className="space-y-3">
-                <label htmlFor="codigo" className="font-semibold">
-                  Código da atividade
-                </label>
-                <form
-                  className="flex gap-2"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    void verifyCode(code);
-                  }}
-                >
-                  <input
-                    id="codigo"
-                    value={code}
-                    onChange={(e) => {
-                      setCode(e.target.value.toUpperCase());
-                      setActivity(null);
-                    }}
-                    placeholder="Ex.: 7KQ2MX"
-                    autoComplete="off"
-                    autoCapitalize="characters"
-                    maxLength={12}
-                    className="h-11 min-w-0 flex-1 rounded-full border border-border-strong bg-surface px-4 font-mono tracking-[0.2em] uppercase outline-none focus:border-primary"
-                  />
-                  <Button type="submit" variant="secondary" disabled={!code || checking}>
-                    {checking ? <Loader2 className="animate-spin" /> : <Check />} Verificar
-                  </Button>
-                </form>
-                {codeError && <p className="text-sm text-red-300">{codeError}</p>}
-                {activity && (
-                  <p className="flex items-center gap-1.5 text-sm text-green-400">
-                    <CheckCircle2 className="size-4" aria-hidden /> Atividade em andamento encontrada.
-                  </p>
-                )}
-                <p className="text-xs text-subtle">O professor mostra o código no início da atividade.</p>
-              </section>
-
-              <section className="space-y-2">
-                <label htmlFor="apelido" className="font-semibold">
-                  Nome ou apelido <span className="font-normal text-subtle">(opcional)</span>
-                </label>
-                <input
-                  id="apelido"
-                  value={nickname}
-                  onChange={(e) => setNickname(e.target.value)}
-                  maxLength={40}
-                  placeholder="Como o professor pode identificar você"
-                  className="h-11 w-full rounded-full border border-border-strong bg-surface px-4 outline-none focus:border-primary"
-                />
-              </section>
-
-              <section className="space-y-3">
-                <h2 className="font-semibold">Como você quer participar?</h2>
-                <div role="radiogroup" className="grid gap-3 sm:grid-cols-2">
-                  <ModeCard
-                    active={!simulated}
-                    onSelect={() => setSimulated(false)}
-                    title="Com meus dados, se eu autorizar"
-                    description="Câmera e localização reais, cada uma com sua autorização."
-                  />
-                  <ModeCard
-                    active={simulated}
-                    onSelect={() => setSimulated(true)}
-                    title="Com dados fictícios"
-                    description="Nenhuma permissão é pedida. Uma imagem ilustrada e uma posição simulada são enviadas."
-                  />
+              {checking ? (
+                <div className="flex items-center gap-2 rounded-2xl border border-border bg-surface p-4 text-sm text-muted">
+                  <Loader2 className="size-5 animate-spin" aria-hidden /> Procurando a atividade em andamento…
                 </div>
-              </section>
-
-              {!simulated && (
-                <fieldset className="space-y-2.5">
-                  <legend className="mb-2 font-semibold">O que o app vai pedir</legend>
-                  <ConsentBox checked={consentCamera} onChange={setConsentCamera}>
-                    Ativar a <b>câmera frontal</b> para capturar uma foto, após uma contagem regressiva de 3 segundos.
-                  </ConsentBox>
-                  <ConsentBox checked={consentLocation} onChange={setConsentLocation}>
-                    Ler <b>uma única vez</b> a minha localização (latitude, longitude e precisão).
-                  </ConsentBox>
-                  <p className="text-xs text-subtle">
-                    O navegador pedirá cada permissão na hora. Você revisa tudo e confirma a autorização de envio ao professor
-                    no fim, antes de qualquer transmissão. Câmera e localização são opcionais.
-                  </p>
-                </fieldset>
+              ) : activity ? (
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                  <Button size="lg" onClick={startRealFlow}>
+                    <Camera /> Permitir câmera e localização <ArrowRight />
+                  </Button>
+                  <Button size="lg" variant="outline" onClick={startSimulated}>
+                    <FlaskConical /> Usar dados fictícios
+                  </Button>
+                </div>
+              ) : (
+                <div className="space-y-3 rounded-2xl border border-amber-400/30 bg-amber-400/[0.07] p-4 text-sm">
+                  <p>Nenhuma atividade em andamento. Peça para o professor iniciar a atividade e tente de novo.</p>
+                  {codeError && <p className="text-xs text-subtle">{codeError}</p>}
+                  <Button variant="secondary" size="sm" onClick={() => void loadActiveActivity()}>
+                    <RefreshCcw /> Tentar novamente
+                  </Button>
+                </div>
               )}
 
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                <Button
-                  size="lg"
-                  disabled={!activity || (!simulated && !consentCamera && !consentLocation)}
-                  onClick={begin}
-                >
-                  Continuar <ArrowRight />
-                </Button>
-                <Button size="lg" variant="ghost" asChild>
-                  <Link href="/treinamento">Prefiro a atividade sem envio</Link>
-                </Button>
-              </div>
+              <Button size="lg" variant="ghost" asChild>
+                <Link href="/treinamento">Prefiro a atividade sem envio</Link>
+              </Button>
             </>
           )}
 
@@ -546,6 +494,20 @@ export function ParticipantFlow() {
                 somente os dados abaixo serão transmitidos.
               </div>
 
+              <div className="space-y-2">
+                <label htmlFor="apelido" className="text-sm font-medium">
+                  Nome ou apelido <span className="font-normal text-subtle">(opcional)</span>
+                </label>
+                <input
+                  id="apelido"
+                  value={nickname}
+                  onChange={(e) => setNickname(e.target.value)}
+                  maxLength={40}
+                  placeholder="Como o professor pode identificar você"
+                  className="h-11 w-full rounded-full border border-border-strong bg-surface px-4 outline-none focus:border-primary"
+                />
+              </div>
+
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2 rounded-3xl border border-border bg-surface p-4">
                   <div className="flex items-center justify-between">
@@ -586,7 +548,6 @@ export function ParticipantFlow() {
               <dl className="space-y-2 rounded-3xl border border-border bg-surface p-4 text-sm">
                 <Row label="Câmera" value={PERMISSION_LABELS[cameraPerm]} />
                 <Row label="Localização" value={PERMISSION_LABELS[locationPerm]} />
-                <Row label="Nome ou apelido" value={nickname.trim() || "Não informado"} />
                 {capturedAt && <Row label="Horário" value={dateTimeFmt.format(new Date(capturedAt))} />}
                 <Row label="Destinatário" value="Professor responsável (painel protegido)" />
               </dl>
@@ -728,30 +689,3 @@ function ConsentBox({
   );
 }
 
-function ModeCard({
-  active,
-  onSelect,
-  title,
-  description,
-}: {
-  active: boolean;
-  onSelect: () => void;
-  title: string;
-  description: string;
-}) {
-  return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={active}
-      onClick={onSelect}
-      className={cn(
-        "rounded-2xl border p-4 text-left transition-colors",
-        active ? "border-primary bg-primary/[0.08]" : "border-border bg-surface hover:border-border-strong",
-      )}
-    >
-      <span className="font-medium">{title}</span>
-      <span className="mt-1.5 block text-sm leading-relaxed text-muted">{description}</span>
-    </button>
-  );
-}
