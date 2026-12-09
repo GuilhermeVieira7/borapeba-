@@ -68,7 +68,7 @@ export function LeafletMap({ points, selectedId, onSelect }: { points: MapPoint[
       layer.clearLayers();
       const bounds: [number, number][] = [];
       for (const p of points) {
-        const color = p.simulado ? "#a78bfa" : "#f59e0b";
+        const color = p.simulado ? "#2dd4bf" : "#f59e0b";
         const active = p.id === selectedId;
         L.circle([p.lat, p.lng], {
           radius: Math.max(20, p.accuracy),
