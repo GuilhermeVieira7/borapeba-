@@ -96,7 +96,7 @@ export function EntryInvite() {
 
             <div className="mt-6 flex flex-col gap-3 sm:flex-row">
               <Button size="lg" block asChild onClick={close}>
-                <Link href="/demonstracao">Participar da demonstração</Link>
+                <Link href="/demonstracao?go=1">Participar da demonstração</Link>
               </Button>
               <Button size="lg" variant="ghost" block onClick={close}>
                 Agora não
