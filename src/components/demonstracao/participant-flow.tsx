@@ -22,7 +22,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useCamera, type CameraStatus } from "@/hooks/use-camera";
 import { useGeolocation, type GeoStatus } from "@/hooks/use-geolocation";
 import { SIMULATED_SPOTS, jitter } from "@/data/simulated";
@@ -91,11 +91,33 @@ export function ParticipantFlow() {
   const [receipt, setReceipt] = useState<{ id: string; token: string; expiraEm: string } | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  // Código vindo do link compartilhado pelo professor (?codigo=XXXXXX).
+  // Abertura pelo link do professor (?codigo=XXXXXX): valida o código e, quando ele confere,
+  // vai direto para a tela de pedido (ativar câmera), pulando a apresentação. O diálogo do
+  // navegador continua sendo o consentimento explícito de cada permissão, e o envio ao
+  // professor ainda exige a autorização específica na revisão.
+  const autoRef = useRef(false);
+  const startedRef = useRef(false);
+
   useEffect(() => {
     const fromUrl = new URLSearchParams(window.location.search).get("codigo");
-    if (fromUrl) void verifyCode(fromUrl);
+    if (fromUrl) {
+      autoRef.current = true;
+      void verifyCode(fromUrl);
+    }
   }, []);
+
+  useEffect(() => {
+    if (!activity || !autoRef.current || startedRef.current || simulated || step !== "entrada") return;
+    startedRef.current = true;
+    setStep("camera");
+    void startCamera();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activity, simulated, step]);
+
+  useEffect(() => {
+    if (step === "localizacao" && autoRef.current && geo.status === "idle" && !location) void shareLocation();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step]);
 
   // Contagem regressiva visível. Ao chegar a zero, captura um quadro e desliga a câmera.
   useEffect(() => {
@@ -167,13 +189,16 @@ export function ParticipantFlow() {
     else setStep("revisao");
   };
 
-  const afterCamera = () => setStep(consentLocation ? "localizacao" : "revisao");
+  const afterCamera = () => setStep(consentLocation || autoRef.current ? "localizacao" : "revisao");
 
   const startCamera = async () => {
     setPhoto(null);
     const ok = await camera.start();
-    if (ok) setCountdown(COUNTDOWN_SECONDS);
-    else setCameraPerm(cameraFailure(camera.status));
+    // Tocar em "Ativar câmera" e permitir no navegador é a autorização de captura.
+    if (ok) {
+      setConsentCamera(true);
+      setCountdown(COUNTDOWN_SECONDS);
+    } else setCameraPerm(cameraFailure(camera.status));
   };
 
   const skipCamera = () => {
@@ -189,6 +214,7 @@ export function ParticipantFlow() {
     if (result) {
       setLocation({ ...result.coords, accuracy: result.accuracy });
       setLocationPerm("concedida");
+      setConsentLocation(true);
       setStep("revisao");
     } else if (status !== "requesting") {
       setLocationPerm(geoFailure(status));
@@ -375,32 +401,28 @@ export function ParticipantFlow() {
                 </div>
               </section>
 
-              <fieldset className="space-y-2.5">
-                <legend className="mb-2 font-semibold">Autorizações</legend>
-                {!simulated && (
-                  <>
-                    <ConsentBox checked={consentCamera} onChange={setConsentCamera}>
-                      Autorizo a <b>captura de uma foto</b> pela câmera frontal deste aparelho, após uma contagem regressiva de
-                      3 segundos.
-                    </ConsentBox>
-                    <ConsentBox checked={consentLocation} onChange={setConsentLocation}>
-                      Autorizo a <b>leitura única da minha localização</b> (latitude, longitude e precisão).
-                    </ConsentBox>
-                  </>
-                )}
-                <ConsentBox checked={consentTransmit} onChange={setConsentTransmit} required>
-                  Autorizo o <b>envio</b> {simulated ? "dos dados fictícios" : "da foto e da localização que eu revisar"} ao{" "}
-                  <b>professor responsável</b> por esta atividade, para uso exclusivo na demonstração, com exclusão automática
-                  ao final.
-                </ConsentBox>
-                <p className="text-xs text-subtle">
-                  Câmera e localização são opcionais: você pode participar sem elas. Sem a autorização de envio, nada é
-                  transmitido.
-                </p>
-              </fieldset>
+              {!simulated && (
+                <fieldset className="space-y-2.5">
+                  <legend className="mb-2 font-semibold">O que o app vai pedir</legend>
+                  <ConsentBox checked={consentCamera} onChange={setConsentCamera}>
+                    Ativar a <b>câmera frontal</b> para capturar uma foto, após uma contagem regressiva de 3 segundos.
+                  </ConsentBox>
+                  <ConsentBox checked={consentLocation} onChange={setConsentLocation}>
+                    Ler <b>uma única vez</b> a minha localização (latitude, longitude e precisão).
+                  </ConsentBox>
+                  <p className="text-xs text-subtle">
+                    O navegador pedirá cada permissão na hora. Você revisa tudo e confirma a autorização de envio ao professor
+                    no fim, antes de qualquer transmissão. Câmera e localização são opcionais.
+                  </p>
+                </fieldset>
+              )}
 
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                <Button size="lg" disabled={!activity || !consentTransmit} onClick={begin}>
+                <Button
+                  size="lg"
+                  disabled={!activity || (!simulated && !consentCamera && !consentLocation)}
+                  onClick={begin}
+                >
                   Continuar <ArrowRight />
                 </Button>
                 <Button size="lg" variant="ghost" asChild>
@@ -569,10 +591,23 @@ export function ParticipantFlow() {
                 <Row label="Destinatário" value="Professor responsável (painel protegido)" />
               </dl>
 
+              <ConsentBox
+                checked={consentTransmit}
+                onChange={(v) => {
+                  setConsentTransmit(v);
+                  if (v) setConsentAt(new Date().toISOString());
+                }}
+                required
+              >
+                Autorizo o <b>envio</b> {simulated ? "dos dados fictícios" : "da foto e da localização acima"} ao{" "}
+                <b>professor responsável</b> por esta atividade, para uso exclusivo na demonstração, com exclusão automática
+                ao final.
+              </ConsentBox>
+
               {sendError && <p className="text-sm text-red-300">{sendError}</p>}
 
               <div className="flex flex-col gap-3 sm:flex-row">
-                <Button size="lg" onClick={send} disabled={step === "enviando"}>
+                <Button size="lg" onClick={send} disabled={step === "enviando" || !consentTransmit}>
                   {step === "enviando" ? <Loader2 className="animate-spin" /> : <Send />} Enviar ao professor
                 </Button>
                 <Button size="lg" variant="ghost" onClick={cancelAll} disabled={step === "enviando"}>

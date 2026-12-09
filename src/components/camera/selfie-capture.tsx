@@ -354,7 +354,7 @@ function FaceFrame({ children, done }: { children: React.ReactNode; done?: boole
           cy="50"
           r="48"
           fill="none"
-          stroke={done ? "#22C55E" : "#A78BFA"}
+          stroke={done ? "#22C55E" : "#2dd4bf"}
           strokeWidth="1.2"
           strokeDasharray={done ? "0" : "2 3"}
           className={done ? "" : "origin-center animate-[spin_18s_linear_infinite]"}

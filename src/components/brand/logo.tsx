@@ -12,8 +12,8 @@ export function LogoMark({ className, title }: { className?: string; title?: str
     >
       <defs>
         <linearGradient id="bp-mark" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#A78BFA" />
-          <stop offset="0.55" stopColor="#8B5CF6" />
+          <stop stopColor="#2dd4bf" />
+          <stop offset="0.55" stopColor="#0d9488" />
           <stop offset="1" stopColor="#6D28D9" />
         </linearGradient>
       </defs>

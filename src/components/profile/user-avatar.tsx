@@ -10,7 +10,7 @@ export function UserAvatar({ className, size = 36 }: { className?: string; size?
   return (
     <span
       className={cn(
-        "relative inline-grid shrink-0 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-primary to-violet-800 font-semibold text-white ring-2 ring-background",
+        "relative inline-grid shrink-0 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-primary to-teal-800 font-semibold text-white ring-2 ring-background",
         className,
       )}
       style={{ width: size, height: size, fontSize: size * 0.36 }}

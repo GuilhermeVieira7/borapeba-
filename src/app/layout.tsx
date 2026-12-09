@@ -7,6 +7,7 @@ import { BottomNav } from "@/components/layout/bottom-nav";
 import { OfflineBanner } from "@/components/layout/offline-banner";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { TrainingBar } from "@/components/training/training-bar";
+import { EntryInvite } from "@/components/demonstracao/entry-invite";
 import { ServiceWorkerRegistration } from "@/components/pwa/service-worker";
 import { SplashScreen } from "@/components/pwa/splash-screen";
 import "./globals.css";
@@ -62,6 +63,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <SiteFooter />
           <TrainingBar />
           <BottomNav />
+          <EntryInvite />
         </AppProviders>
         <ServiceWorkerRegistration />
       </body>

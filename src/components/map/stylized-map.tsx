@@ -46,8 +46,8 @@ export function StylizedMap({ markers, user, selectedId, onSelect, scanning, dec
             <path d="M20 0H0V20" fill="none" stroke="#ffffff" strokeOpacity="0.035" vectorEffect="non-scaling-stroke" />
           </pattern>
           <radialGradient id="bp-glow" cx="50%" cy="45%" r="60%">
-            <stop offset="0%" stopColor="#8B5CF6" stopOpacity="0.16" />
-            <stop offset="100%" stopColor="#8B5CF6" stopOpacity="0" />
+            <stop offset="0%" stopColor="#14b8a6" stopOpacity="0.14" />
+            <stop offset="100%" stopColor="#14b8a6" stopOpacity="0" />
           </radialGradient>
         </defs>
         <rect width="400" height="300" fill="url(#bp-grid)" />
